@@ -41,6 +41,38 @@ mod tests {
         }
     }
     #[test]
+    fn finite_projection_preserves_records_and_status() {
+        let keys = ["a", "b", "c", "d", "e"];
+        let statuses = ["source", "extension", "proposal"];
+        let mut worlds = 0;
+        for mask in 1u32..32 {
+            let names: Vec<_> = keys.iter().copied().enumerate()
+                .filter(|(i, _)| mask & (1 << i) != 0).map(|(_, k)| k).collect();
+            for assignment in 0..3usize.pow(names.len() as u32) {
+                worlds += 1;
+                let mut n = assignment;
+                let mut input = String::new();
+                let mut expected = String::from("# Atto CLI reference\n\nSource-observed inventory; not release qualification.\n\n");
+                for name in &names {
+                    let status = statuses[n % 3];
+                    n /= 3;
+                    let usage = format!("atto {name} <ARG> [--value x|y]");
+                    input.push_str(&format!("{name}\t{status}\t{usage}\n"));
+                    expected.push_str(&format!("## {name}\n\nStatus: {status}\n\n    {usage}\n\n"));
+                }
+                assert_eq!(markdown(&input).unwrap(), expected);
+            }
+        }
+        assert_eq!(worlds, 1023);
+    }
+
+    #[test]
+    fn shared_docs_command_is_not_a_qualified_route() {
+        let document = markdown(atto_help::REGISTRY).unwrap();
+        assert!(document.contains("## docs\n\nStatus: proposal\n\n    atto docs [--markdown]\n\n"));
+    }
+
+    #[test]
     fn shared_snapshot_has_one_section_per_entry() {
         let entries = parse(atto_help::REGISTRY).unwrap();
         let document = markdown(atto_help::REGISTRY).unwrap();
