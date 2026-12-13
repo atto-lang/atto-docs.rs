@@ -1,0 +1,13 @@
+[package]
+name = "atto-docs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.78"
+publish = false
+
+[dependencies]
+atto-help = { git = "https://github.com/atto-lang/atto-help.rs.git", rev = "aa2964c7fa5f9ba055c60c618895356a355127af" }
+
+[[bin]]
+name = "atto-docs"
+path = "cli/src/main.rs"
