@@ -1,0 +1,53 @@
+//! Deterministic Markdown projection of the shared help registry.
+use atto_help::{parse, Entry};
+
+fn append(out: &mut String, entry: &Entry<'_>) {
+    out.push_str("## ");
+    out.push_str(entry.name);
+    out.push_str("\n\nStatus: ");
+    out.push_str(entry.status.label());
+    out.push_str("\n\n    ");
+    out.push_str(entry.usage);
+    out.push_str("\n\n");
+}
+
+/// Invalid registry data produces no document. Each usage is a literal
+/// indented code block, not interpreted as a Markdown table or HTML.
+pub fn markdown(input: &str) -> Result<String, &'static str> {
+    let entries = parse(input)?;
+    let mut output = String::from("# Atto CLI reference\n\nSource-observed inventory; not release qualification.\n\n");
+    for entry in &entries {
+        append(&mut output, entry);
+    }
+    Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn preserves_order_status_and_literal_usage() {
+        let input = "a\tsource\tatto a [--flag x|y]\nb\tproposal\tatto b <ARG>\n";
+        let result = markdown(input).unwrap();
+        assert!(result.contains("## a\n\nStatus: source\n\n    atto a [--flag x|y]\n\n"));
+        assert!(result.contains("## b\n\nStatus: proposal\n\n    atto b <ARG>\n\n"));
+        assert!(result.find("## a").unwrap() < result.find("## b").unwrap());
+        assert_eq!(markdown(input).unwrap(), result);
+    }
+    #[test]
+    fn no_partial_output_on_rejected_registry() {
+        for input in ["", "a\tsource\tatto a\na\tproposal\tatto a\n", "a\tqualified\tatto a\n"] {
+            assert!(markdown(input).is_err());
+        }
+    }
+    #[test]
+    fn shared_snapshot_has_one_section_per_entry() {
+        let entries = parse(atto_help::REGISTRY).unwrap();
+        let document = markdown(atto_help::REGISTRY).unwrap();
+        assert_eq!(document.lines().filter(|l| l.starts_with("## ")).count(), entries.len());
+        for entry in entries {
+            assert!(document.contains(&format!("## {}\n\nStatus: {}\n\n    {}\n\n",
+                entry.name, entry.status.label(), entry.usage)));
+        }
+    }
+}
