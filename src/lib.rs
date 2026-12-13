@@ -83,3 +83,55 @@ mod tests {
         }
     }
 }
+
+/// Project a validated registry by literal command-name prefix.
+/// All rows are validated before filtering; proposal status is retained.
+/// This is a library operation, not a new qualified CLI option.
+pub fn markdown_search(input: &str, prefix: &str) -> Result<String, &'static str> {
+    if prefix.is_empty() || prefix.len() > 64
+        || !prefix.as_bytes()[0].is_ascii_lowercase()
+        || !prefix.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return Err("invalid command prefix");
+    }
+    let entries = parse(input)?;
+    let mut output = String::from("# Atto CLI search\n\nSource-observed inventory; not release qualification.\n\n");
+    let mut matched = false;
+    for entry in &entries {
+        if entry.name.starts_with(prefix) {
+            append(&mut output, entry);
+            matched = true;
+        }
+    }
+    if !matched {
+        output.push_str("No matching commands.\n");
+    }
+    Ok(output)
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+    const INPUT: &str = "profile\tsource\tatto profile\nprofile-extra\tproposal\tatto profile-extra\ntrace\textension\tatto trace\n";
+    #[test]
+    fn preserves_literal_status_and_order() {
+        let out = markdown_search(INPUT, "profile").unwrap();
+        assert!(out.contains("## profile\n\nStatus: source"));
+        assert!(out.contains("## profile-extra\n\nStatus: proposal"));
+        assert!(!out.contains("## trace"));
+        assert!(out.find("## profile\n").unwrap() < out.find("## profile-extra").unwrap());
+        assert_eq!(out, markdown_search(INPUT, "profile").unwrap());
+    }
+    #[test]
+    fn rejects_invalid_queries_and_hidden_invalid_rows() {
+        for query in ["", "Profile", "#", "a b", "-a"] {
+            assert!(markdown_search(INPUT, query).is_err());
+        }
+        assert!(markdown_search(INPUT, &"a".repeat(65)).is_err());
+        assert!(markdown_search("profile\tsource\tatto profile\nz\tinvalid\tatto z\n", "profile").is_err());
+    }
+    #[test]
+    fn no_match_is_explicit() {
+        assert!(markdown_search(INPUT, "missing").unwrap().ends_with("No matching commands.\n"));
+    }
+}

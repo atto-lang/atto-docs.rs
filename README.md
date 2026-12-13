@@ -11,3 +11,7 @@ The Rust library is pinned to the candidate help commit aa2964c7fa5f9ba055c60c61
 The shared registry contains 25 entries and matches the canonical candidate blob `51dcf14c30180123cc4347c12b93f45eaf65f55b`. The 22 non-proposal rows cover the 20 explicit launcher variants plus implicit help and the venv alias at launcher main d0b687afb793dad0aebe69ed79eddb0df5551f3f. `docs`, `install`, and `workspace-plan` remain proposed launcher routes. Independent bounded model across help lookup, drift and Markdown projection: 1,023 worlds, 15,258 assertions, 66 row mutations detected. The corresponding Rust projection tests are committed but not executed. The private dependency and unresolved lockfile remain blockers; no export or release is authorized.
 
 Planned: richer generated canonical registry from atto-cli-spec.md, structured nested options, documentation search and release-specific HTML. Preserve exact statuses and source evidence; do not silently expose proposal commands as available.
+
+## Candidate documentation search library
+
+`markdown_search(input, prefix)` validates the entire shared registry before performing literal command-name prefix matching. It preserves source, extension and proposal statuses and deterministic ordering, and explicitly reports no matches. This does not add a CLI option or qualify launcher availability. The existing pinned private dependency and unresolved Cargo lockfile remain blockers; Rust tests are not yet executed.
