@@ -6,7 +6,7 @@ rust-version = "1.78"
 publish = false
 
 [dependencies]
-atto-help = { git = "https://github.com/atto-lang/atto-help.rs.git", rev = "0d870cc16abacbf730ec10d12b38da55a87a9929" }
+atto-help = { git = "https://github.com/atto-lang/atto-help.rs.git", rev = "aa2964c7fa5f9ba055c60c618895356a355127af" }
 
 [[bin]]
 name = "atto-docs"
